@@ -35,6 +35,7 @@ INSTALLED_APPS = [
 
     "lab",
     "portal",
+    "machineapi",
 ]
 
 # Middleware
@@ -122,6 +123,8 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "user": os.getenv("THROTTLE_USER", "600/min"),
         "anon": os.getenv("THROTTLE_ANON", "30/min"),
+        "machine_token": os.getenv("THROTTLE_MACHINE_TOKEN", "20/min"),
+        "machine_read": os.getenv("THROTTLE_MACHINE_READ", "300/min"),
     },
     "URL_FORMAT_OVERRIDE": None,
     "DEFAULT_RENDERER_CLASSES": [
@@ -178,3 +181,6 @@ CELERY_RESULT_BACKEND = CELERY_BROKER_URL
 # Server-side configuration only
 REBEL_BASE_URL = os.getenv("REBEL_BASE_URL", "")
 REBEL_TOKEN = os.getenv("REBEL_TOKEN", "")
+
+# Machine-to-machine API (Rebel). Access tokens are short-lived and opaque.
+MACHINE_TOKEN_TTL_SECONDS = int(os.getenv("MACHINE_TOKEN_TTL_SECONDS", "900"))

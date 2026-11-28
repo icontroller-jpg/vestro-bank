@@ -57,3 +57,21 @@ is only a stand-in that exercises the harness; it is not Rebel.
   OpenTelemetry, rate limits per role, DB row-level encryption. For authorised bank pilots: read-only connectors, data diode/export-only intake,
   tenant isolation, and a DPIA/risk sign-off before any non-synthetic data.
 # vestro-bank
+
+## Machine API for Rebel (`/api/rebel/v1/`)
+Read-only, scoped, pseudonymised access for a machine client such as Rebel. Separate from staff/customer JWTs: neither credential works on the other API.
+
+```bash
+cd backend
+python manage.py create_machine_client --name rebel --scopes all --days 90   # prints client_id + secret ONCE
+python manage.py list_machine_clients
+python manage.py revoke_machine_client <client_id>                           # immediate; deletes live tokens
+```
+- **Auth:** OAuth 2.0 client credentials. `POST /api/rebel/v1/oauth/token` (form or JSON body, or HTTP Basic) returns a 15-minute opaque bearer token (`MACHINE_TOKEN_TTL_SECONDS`). Secrets and tokens are stored as SHA-256 only. Clients expire (max 365 days) and can be revoked. Rotate by creating a new client, switching Rebel over, then revoking the old one.
+- **Scopes:** `accounts:read transactions:read ledger:read customers:read audit:read assets:read`.
+- **Endpoints (GET only):** `whoami`, `accounts`, `transactions`, `ledger`, `ledger/integrity`, `customers`, `kyc-summary`, `audit-events`, `audit-chain`, `assets`. Cursor pagination (`limit` 1-1000, `cursor`, `since` where supported). Envelope: `{environment, synthetic, as_of, total, limit, count, next_cursor, data}`.
+- **Protected:** no customer names, beneficiary names, balances, contact data or full account numbers (masked to last 4); audit `detail` is allow-listed to `ref, rail, amount_inr, frm_score`.
+- **Audited:** token issue, failed auth, client create/revoke and every data pull are written to the hash-chained audit trail.
+- **Throttles:** `THROTTLE_MACHINE_TOKEN` (20/min), `THROTTLE_MACHINE_READ` (300/min). Set `DJANGO_DEBUG=0` and a real `DJANGO_SECRET_KEY` outside local use.
+- Tests: `cd backend && DJANGO_DEBUG=1 python manage.py test machineapi lab` (run on PostgreSQL to include the audit-chain concurrency test).
+

@@ -3,7 +3,7 @@ import hashlib
 import json
 from decimal import Decimal, InvalidOperation
 
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import F, Q, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
@@ -43,8 +43,18 @@ def _digest(prev, body):
     return hashlib.sha256((prev + body).encode()).hexdigest()
 
 
+AUDIT_LOCK_KEY = 7203461  # arbitrary constant: serialises writers to the audit chain
+
+
 def audit(type_, severity="info", detail=None, customer_id="-", actor=""):
     with transaction.atomic():
+        # Two concurrent writers would read the same "last" row and fork the chain,
+        # which verify_audit_chain() then reports as tampering. On PostgreSQL take a
+        # transaction-scoped advisory lock first (released at commit or rollback).
+        if connection.vendor == "postgresql":
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_xact_lock(%s)", [AUDIT_LOCK_KEY])
+
         last = AuditEvent.objects.order_by("-id").first()
         prev = last.hash if last else "0" * 64
         ts = timezone.now()

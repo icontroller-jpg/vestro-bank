@@ -300,6 +300,50 @@ def openapi_schema(request):
         },
     }
 
+
+    page_params = [
+        {"name": "limit", "in": "query", "required": False, "schema": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 100}},
+        {"name": "cursor", "in": "query", "required": False, "schema": {"type": "string"}, "description": "Opaque; pass next_cursor from the previous page."},
+    ]
+    since_param = {"name": "since", "in": "query", "required": False, "schema": {"type": "string", "format": "date-time"}}
+
+    def machine(summary, scope, *, paged=False, since=False, classification="synthetic_pseudonymised_banking_data", side_effects=None):
+        op = operation(
+            summary,
+            permission=scope,
+            read_only=True,
+            side_effects=side_effects or ["audit_event"],
+            data_classification=classification,
+            parameters=(page_params if paged else []) + ([since_param] if since else []) or None,
+        )
+        op["security"] = [{"machineOAuth": [scope]}]
+        return {"get": op}
+
+    paths.update({
+        "/api/rebel/v1/oauth/token": {
+            "post": operation(
+                "OAuth 2.0 client-credentials token endpoint for machine clients",
+                public=True,
+                permission="public",
+                request_body=True,
+                side_effects=["authentication", "audit_event"],
+            )
+        },
+        "/api/rebel/v1/whoami": {
+            "get": {**operation("Identity, scopes and expiry of the calling machine client", permission="any valid machine token", read_only=True),
+                    "security": [{"machineOAuth": []}]}
+        },
+        "/api/rebel/v1/accounts": machine("Accounts: masked numbers, status, freeze flag. No balances.", "accounts:read", paged=True),
+        "/api/rebel/v1/transactions": machine("Transactions with pseudonymous customer and account codes. No beneficiary names.", "transactions:read", paged=True, since=True),
+        "/api/rebel/v1/ledger": machine("Append-only double-entry ledger lines", "ledger:read", paged=True, since=True),
+        "/api/rebel/v1/ledger/integrity": machine("Ledger integrity summary: debits equal credits, balance drift", "ledger:read"),
+        "/api/rebel/v1/customers": machine("Customers: pseudonymous code, branch, segment, KYC level, risk rating. No names or contact data.", "customers:read", paged=True),
+        "/api/rebel/v1/kyc-summary": machine("Aggregate KYC level by risk rating", "customers:read"),
+        "/api/rebel/v1/audit-events": machine("Hash-chained audit events with redacted detail", "audit:read", paged=True, since=True),
+        "/api/rebel/v1/audit-chain": machine("Server-side verification result for the audit hash chain", "audit:read"),
+        "/api/rebel/v1/assets": machine("Asset inventory from the active synthetic dataset", "assets:read", paged=True),
+    })
+
     schema = {
         "openapi": "3.0.3",
         "info": {
@@ -320,7 +364,23 @@ def openapi_schema(request):
                     "type": "http",
                     "scheme": "bearer",
                     "bearerFormat": "JWT",
-                }
+                },
+                "machineOAuth": {
+                    "type": "oauth2",
+                    "flows": {
+                        "clientCredentials": {
+                            "tokenUrl": "/api/rebel/v1/oauth/token",
+                            "scopes": {
+                                "accounts:read": "Accounts",
+                                "transactions:read": "Transactions",
+                                "ledger:read": "Ledger",
+                                "customers:read": "Customer and KYC summary",
+                                "audit:read": "Audit events and chain verification",
+                                "assets:read": "Asset inventory",
+                            },
+                        }
+                    },
+                },
             }
         },
         "security": [{"bearerAuth": []}],
