@@ -9,6 +9,7 @@ import QueueSection from './institution/QueueSection.jsx'
 import CustomersSection from './institution/CustomersSection.jsx'
 import BranchesSection from './institution/BranchesSection.jsx'
 import FeedSection from './institution/FeedSection.jsx'
+import ApiAccessSection from './institution/ApiAccessSection.jsx'
 import './InstitutionConsole.css'
 
 export default function InstitutionConsole({ onAuthFailure }) {
@@ -99,6 +100,7 @@ export default function InstitutionConsole({ onAuthFailure }) {
           act={act}
         />
         <BranchesSection D={D} m={m} />
+        <ApiAccessSection rh={rh} offline={offline} X={X} />
         <FeedSection Q={Q} />
       </main>
     </div>

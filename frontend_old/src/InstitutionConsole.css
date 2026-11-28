@@ -72,4 +72,12 @@
 .ic .chip:hover{border-color:var(--teal7)}
 .ic .chip small{display:block;color:var(--mut)}
 .ic .g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:10px}
-.ic label{display:block;font-size:.75rem;color:var(--mut);margin-bottom:2px}
+.ic label{display:block;font-size:.75rem;color:var(--mut);margin-bottom:2px}.ic .scopes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 18px;margin:8px 0 12px}
+.ic .scopes label{display:flex;gap:8px;align-items:flex-start;font-size:.88rem;color:var(--ink);margin:0}
+.ic .scopes input{width:auto;margin-top:4px}
+.ic .secret{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.82rem}
+.ic .once{border:2px solid var(--sand);background:var(--sand1);color:var(--ink);border-radius:10px;padding:12px 14px;margin:12px 0}
+.ic .kv{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:6px 10px;align-items:center;margin:8px 0}
+.ic .kv label{margin:0;color:var(--ink)}
+.ic code{background:var(--teal1);border-radius:4px;padding:1px 5px;font-size:.85em;overflow-wrap:anywhere}
+@media(max-width:600px){.ic .kv{grid-template-columns:1fr}}

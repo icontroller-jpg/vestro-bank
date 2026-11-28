@@ -6,6 +6,7 @@ const NAV = [
   ['queue', 'Approvals'],
   ['cust', 'Customers & accounts'],
   ['branches', 'Branches'],
+  ['api', 'API access'],
   ['feed', 'Activity']
 ]
 
